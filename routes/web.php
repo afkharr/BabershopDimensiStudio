@@ -5,6 +5,12 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarberController;
 use App\Http\Controllers\BarberDayOffController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PublicBookingController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StudioSettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,9 +46,8 @@ Route::middleware(['auth', 'role:owner'])
     ->group(function () {
 
         // Dashboard Owner
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
 
         // Manajemen Akun Internal
         Route::resource('users', UserController::class);
@@ -65,9 +70,46 @@ Route::middleware(['auth', 'role:owner'])
         // Memperbarui status antrean
         Route::patch('/antrean/{booking}/status', [BookingController::class, 'updateStatusAntrean'])
             ->name('antrean.update-status');
+
+        // Manajemen Data Pelanggan
+        Route::get('/customers', [CustomerController::class, 'index'])
+            ->name('customers.index');
+
+        Route::get('/customers/{no_hp}', [CustomerController::class, 'show'])
+            ->name('customers.show');
+
+        // Manajemen Notifikasi
+        Route::get('/notifications', [NotificationController::class, 'index'])
+            ->name('notifications.index');
+
+        // Menandai satu notifikasi sebagai sudah dibaca
+        Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])
+            ->name('notifications.read');
+
+        // Menandai semua notifikasi sebagai sudah dibaca
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+            ->name('notifications.read-all');
+
+        // Booking Pelanggan Tanpa Login
+        Route::get('/booking', [PublicBookingController::class, 'create'])
+            ->name('booking.create');
+
+        Route::post('/booking', [PublicBookingController::class, 'store'])
+            ->name('booking.store');
+
+        Route::get('/reports', [ReportController::class, 'index'])
+            ->name('reports.index');
+
+        Route::get('/reports/export-pdf', [ReportController::class, 'exportPdf'])
+            ->name('reports.export-pdf');
+
+        // Pengaturan Studio
+        Route::get('/settings', [StudioSettingController::class, 'index'])
+            ->name('settings.index');
+
+        Route::put('/settings', [StudioSettingController::class, 'update'])
+            ->name('settings.update');
     });
-
-
 
 
 Route::middleware(['auth', 'role:barber'])

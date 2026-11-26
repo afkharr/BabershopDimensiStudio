@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Barber;
+use App\Models\User;
+use App\Notifications\BookingActivityNotification;
 use Illuminate\Http\Request;
 
 class BookingController extends Controller
@@ -97,10 +99,18 @@ class BookingController extends Controller
             ],
         ]);
 
+        $statusLama = $booking->status;
+        $statusBaru = $validated['status'];
+
         // Memperbarui status booking.
         $booking->update([
-            'status' => $validated['status'],
+            'status' => $statusBaru,
         ]);
+
+        // Membuat notifikasi jika status benar-benar berubah.
+        if ($statusLama !== $statusBaru) {
+            $this->kirimNotifikasiStatus($booking, $statusBaru);
+        }
 
         return redirect()
             ->route('admin.bookings.index')
@@ -146,9 +156,43 @@ class BookingController extends Controller
             'status' => $statusTujuan,
         ]);
 
+        // Mengirim notifikasi kepada Owner.
+        $this->kirimNotifikasiStatus($booking, $statusTujuan);
+
         return back()->with(
             'success',
             'Status antrean berhasil diperbarui.'
         );
+    }
+
+
+    /**
+     * Mengirim notifikasi perubahan status booking kepada Owner.
+     */
+    private function kirimNotifikasiStatus(Booking $booking, string $status)
+    {
+        if ($status === 'dibatalkan') {
+            $title = 'Booking Dibatalkan';
+            $message = "Booking {$booking->kode_booking} atas nama {$booking->nama_customer} telah dibatalkan.";
+            $type = 'booking_dibatalkan';
+        } else {
+            $title = 'Perubahan Status Booking';
+            $message = "Status booking {$booking->kode_booking} atas nama {$booking->nama_customer} berubah menjadi " . str_replace('_', ' ', $status) . ".";
+            $type = 'status_booking';
+        }
+
+        // Mengirim notifikasi ke seluruh akun Owner.
+        $owners = User::where('role', 'owner')->get();
+
+        foreach ($owners as $owner) {
+            $owner->notify(
+                new BookingActivityNotification(
+                    $title,
+                    $message,
+                    $type,
+                    $booking->id
+                )
+            );
+        }
     }
 }

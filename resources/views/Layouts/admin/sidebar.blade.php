@@ -88,7 +88,8 @@
                     </li>
 
                     <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
+                        <a href="{{ route('admin.customers.index') }}"
+                            class="sidebar-menu-link {{ Request::is('admin/customers*') ? 'active' : '' }}">
                             <i class="bi bi-people"></i>
                             <span>Pelanggan</span>
                         </a>
@@ -103,22 +104,25 @@
                 <ul class="sidebar-menu-list">
 
                     <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
+                        <a href="{{ route('admin.notifications.index') }}"
+                            class="sidebar-menu-link {{ Request::is('admin/notifications*') ? 'active' : '' }}">
                             <i class="bi bi-bell"></i>
                             <span>Notifikasi</span>
                         </a>
                     </li>
 
                     <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
-                            <i class="bi bi-bar-chart-line"></i>
+                        <a href="{{ route('admin.reports.index') }}"
+                            class="sidebar-menu-link {{ Request::is('admin/reports*') ? 'active' : '' }}">
+                            <i class="bi bi-file-earmark-bar-graph"></i>
                             <span>Laporan</span>
                         </a>
                     </li>
 
                     <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
-                            <i class="bi bi-gear"></i>
+                        <a href="{{ route('admin.settings.index') }}"
+                            class="sidebar-menu-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                            <i class="sidebar-menu-icon bi bi-gear"></i>
                             <span>Pengaturan</span>
                         </a>
                     </li>
