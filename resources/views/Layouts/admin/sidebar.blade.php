@@ -136,46 +136,57 @@
         {{-- ======================================
         SIDEBAR BARBER
         ======================================= --}}
-        @if(auth()->user()->role === 'barber')
 
-            <div class="sidebar-menu-section">
-                <div class="sidebar-menu-title">Workspace</div>
+     
+@if(auth()->user()->role === 'barber')
 
-                <ul class="sidebar-menu-list">
+    <div class="sidebar-menu-section">
+        <div class="sidebar-menu-title">Workspace</div>
 
-                    <li class="sidebar-menu-item">
-                        <a href="{{ route('barber.dashboard') }}"
-                            class="sidebar-menu-link {{ Request::is('barber/dashboard') ? 'active' : '' }}">
-                            <i class="bi bi-grid-1x2"></i>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
+        <ul class="sidebar-menu-list">
 
-                    <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
-                            <i class="bi bi-calendar2-check"></i>
-                            <span>Booking Saya</span>
-                        </a>
-                    </li>
+            {{-- Dashboard Barber --}}
+            <li class="sidebar-menu-item">
+                <a href="{{ route('barber.dashboard') }}"
+                   class="sidebar-menu-link {{ request()->routeIs('barber.dashboard') ? 'active' : '' }}">
+                    <i class="bi bi-grid-1x2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
 
-                    <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
-                            <i class="bi bi-ticket-perforated"></i>
-                            <span>Antrean Saya</span>
-                        </a>
-                    </li>
+            {{-- Booking: halaman Admin --}}
+            <li class="sidebar-menu-item">
+                <a href="{{ route('admin.bookings.index') }}"
+                   class="sidebar-menu-link {{ request()->routeIs('admin.bookings.*') ? 'active' : '' }}">
+                    <i class="bi bi-calendar2-check"></i>
+                    <span>Booking Saya</span>
+                </a>
+            </li>
 
-                    <li class="sidebar-menu-item">
-                        <a href="#" class="sidebar-menu-link">
-                            <i class="bi bi-calendar-week"></i>
-                            <span>Jadwal Saya</span>
-                        </a>
-                    </li>
+            {{-- Antrean: halaman Admin --}}
+            <li class="sidebar-menu-item">
+                <a href="{{ route('admin.antrean.index') }}"
+                   class="sidebar-menu-link {{ request()->routeIs('admin.antrean.*') ? 'active' : '' }}">
+                    <i class="bi bi-ticket-perforated"></i>
+                    <span>Antrean Saya</span>
+                </a>
+            </li>
 
-                </ul>
-            </div>
+            {{-- Jadwal Barber: halaman Admin --}}
+            <li class="sidebar-menu-item">
+                <a href="{{ route('admin.barber-days-off.index') }}"
+                   class="sidebar-menu-link {{ request()->routeIs('admin.barber-days-off.*') ? 'active' : '' }}">
+                    <i class="bi bi-calendar-week"></i>
+                    <span>Jadwal Saya</span>
+                </a>
+            </li>
 
-        @endif
+        </ul>
+    </div>
+
+@endif
+
+
 
     </div>
 

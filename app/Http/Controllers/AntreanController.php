@@ -19,6 +19,13 @@ class AntreanController extends Controller
             ->whereDate('tanggal', $tanggal)
             ->where('status', '!=', 'dibatalkan');
 
+        $loggedBarberId = null;
+        if (auth()->user()->role === 'barber') {
+            $loggedBarberId = \App\Models\Barber::where('user_id', auth()->id())->value('id');
+            abort_if(!$loggedBarberId, 403, 'Akun ini belum terhubung dengan profil barber.');
+            $query->where('barber_id', $loggedBarberId);
+        }
+
         // Pencarian berdasarkan nama, nomor HP, atau kode booking.
         if ($request->filled('q')) {
             $search = $request->q;
@@ -31,7 +38,7 @@ class AntreanController extends Controller
         }
 
         // Filter berdasarkan barber.
-        if ($request->filled('barber_id')) {
+        if (auth()->user()->role !== 'barber' && $request->filled('barber_id')) {
             $query->where('barber_id', $request->barber_id);
         }
 
@@ -42,21 +49,14 @@ class AntreanController extends Controller
             ->withQueryString();
 
         // Menghitung ringkasan antrean berdasarkan tanggal.
-        $totalAntrean = Booking::whereDate('tanggal', $tanggal)
-            ->where('status', '!=', 'dibatalkan')
-            ->count();
-
-        $totalMenunggu = Booking::whereDate('tanggal', $tanggal)
-            ->where('status', 'menunggu')
-            ->count();
-
-        $totalDilayani = Booking::whereDate('tanggal', $tanggal)
-            ->where('status', 'sedang_dilayani')
-            ->count();
-
-        $totalSelesai = Booking::whereDate('tanggal', $tanggal)
-            ->where('status', 'selesai')
-            ->count();
+        $stats = Booking::whereDate('tanggal', $tanggal);
+        if ($loggedBarberId) {
+            $stats->where('barber_id', $loggedBarberId);
+        }
+        $totalAntrean = (clone $stats)->where('status', '!=', 'dibatalkan')->count();
+        $totalMenunggu = (clone $stats)->where('status', 'menunggu')->count();
+        $totalDilayani = (clone $stats)->where('status', 'sedang_dilayani')->count();
+        $totalSelesai = (clone $stats)->where('status', 'selesai')->count();
 
         return view('admin.antrean.index', compact(
             'antrean',

@@ -5,219 +5,329 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Barber;
 use App\Models\BarberDayOff;
+use App\Models\StudioSetting;
 use App\Models\User;
 use App\Notifications\BookingActivityNotification;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Carbon\Carbon;
 
 class PublicBookingController extends Controller
 {
     /**
-     * Menampilkan halaman booking pelanggan.
+     * Halaman form booking pelanggan.
      */
     public function create()
     {
         $barbers = Barber::with('user')
-            ->where('status', 'aktif')
+            ->whereIn('status', ['aktif', 'cuti'])
+            ->orderBy('id')
             ->get();
 
         return view('booking.create', compact('barbers'));
     }
 
     /**
-     * Menyimpan booking baru dari pelanggan.
+     * Mengirim barber dan slot yang tersedia untuk tanggal pilihan.
+     * Format JSON disesuaikan dengan JavaScript pada booking.create.
+     */
+    public function availability(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tanggal' => ['required', 'date', 'after_or_equal:today'],
+        ]);
+
+        $tanggal = Carbon::parse($validated['tanggal'])->toDateString();
+        $studio = StudioSetting::first();
+
+        $jamBuka = substr((string) ($studio?->jam_buka ?? '10:00:00'), 0, 5);
+        $jamTutup = substr((string) ($studio?->jam_tutup ?? '22:00:00'), 0, 5);
+        $interval = max(1, (int) ($studio?->interval_booking ?? 60));
+
+        $awal = Carbon::createFromFormat('H:i', $jamBuka);
+        $akhir = Carbon::createFromFormat('H:i', $jamTutup);
+        $slots = [];
+
+        while ($awal->copy()->addMinutes($interval)->lte($akhir)) {
+            $slot = $awal->format('H:i');
+
+            if (
+                $tanggal !== now()->toDateString()
+                || Carbon::parse($tanggal . ' ' . $slot)->gt(now())
+            ) {
+                $slots[] = $slot;
+            }
+
+            $awal->addMinutes($interval);
+        }
+
+        $barbers = Barber::with('user')
+            ->whereIn('status', ['aktif', 'cuti'])
+            ->orderBy('id')
+            ->get();
+
+        $result = $barbers->map(function (Barber $barber) use ($tanggal, $slots) {
+            $isDayOff = BarberDayOff::where('barber_id', $barber->id)
+                ->whereDate('tanggal', $tanggal)
+                ->exists();
+
+            $bookedTimes = Booking::where('barber_id', $barber->id)
+                ->whereDate('tanggal', $tanggal)
+                ->where('status', '!=', 'dibatalkan')
+                ->pluck('jam')
+                ->map(fn ($time) => substr((string) $time, 0, 5))
+                ->all();
+
+            $availableSlots = $barber->status === 'aktif' && !$isDayOff
+                ? array_values(array_diff($slots, $bookedTimes))
+                : [];
+
+            $name = $barber->user?->name ?? 'Demensi Barber';
+            $photo = $barber->photo
+                ? Storage::disk('public')->url($barber->photo)
+                : null;
+
+            if ($barber->status === 'cuti') {
+                $statusLabel = 'Sedang cuti';
+            } elseif ($isDayOff) {
+                $statusLabel = 'Libur pada tanggal ini';
+            } elseif (count($availableSlots)) {
+                $statusLabel = count($availableSlots) . ' slot tersedia';
+            } else {
+                $statusLabel = 'Jadwal penuh';
+            }
+
+            return [
+                'id' => $barber->id,
+                'name' => $name,
+                'photo' => $photo,
+                'description' => $barber->description,
+                'available' => count($availableSlots) > 0,
+                'status_label' => $statusLabel,
+                'slots' => $availableSlots,
+            ];
+        });
+
+        return response()->json([
+            'date' => $tanggal,
+            'opening' => $jamBuka,
+            'closing' => $jamTutup,
+            'interval' => $interval,
+            'barbers' => $result,
+        ]);
+    }
+
+    /**
+     * Menyimpan booking pelanggan tanpa akun.
      */
     public function store(Request $request)
     {
-        $jamTersedia = [];
-
-        // Slot booking setiap satu jam.
-        for ($jam = 10; $jam <= 21; $jam++) {
-            $jamTersedia[] = sprintf('%02d:00', $jam);
-        }
-
-        // Validasi data pelanggan.
         $validated = $request->validate([
-            'nama_customer' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-
-            'no_hp' => [
-                'required',
-                'string',
-                'max:20',
-            ],
-
-            'barber_id' => [
-                'required',
-                'integer',
-                'exists:barbers,id',
-            ],
-
-            'tanggal' => [
-                'required',
-                'date',
-                'after_or_equal:today',
-            ],
-
-            'jam' => [
-                'required',
-                'date_format:H:i',
-                'in:' . implode(',', $jamTersedia),
-            ],
-
-            'catatan' => [
-                'nullable',
-                'string',
-            ],
+            'nama_customer' => ['required', 'string', 'max:255'],
+            'no_hp' => ['required', 'string', 'max:20'],
+            'barber_id' => ['required', 'integer', 'exists:barbers,id'],
+            'tanggal' => ['required', 'date', 'after_or_equal:today'],
+            'jam' => ['required', 'date_format:H:i'],
+            'catatan' => ['nullable', 'string'],
         ]);
 
-        // Menolak booking pada waktu yang sudah lewat.
-        $waktuBooking = Carbon::parse(
-            $validated['tanggal'] . ' ' . $validated['jam']
-        );
+        $bookingTime = Carbon::parse($validated['tanggal'] . ' ' . $validated['jam']);
 
-        if ($waktuBooking->lessThanOrEqualTo(now())) {
+        if ($bookingTime->lessThanOrEqualTo(now())) {
             throw ValidationException::withMessages([
                 'jam' => 'Waktu booking tersebut sudah lewat.',
             ]);
         }
 
-        // Memproses booking dalam transaksi database.
         $booking = DB::transaction(function () use ($validated) {
-
-            // Mengunci data barber untuk mencegah
-            // dua booking bersamaan pada barber yang sama.
+            // Lock barber untuk menserialisasi booking pada barber yang sama.
             $barber = Barber::where('status', 'aktif')
                 ->lockForUpdate()
                 ->findOrFail($validated['barber_id']);
 
-            // Memeriksa apakah barber sedang libur.
-            $hariLibur = BarberDayOff::where(
-                'barber_id',
-                $barber->id
-            )
+            $studio = StudioSetting::first();
+            $opening = substr((string) ($studio?->jam_buka ?? '10:00:00'), 0, 5);
+            $closing = substr((string) ($studio?->jam_tutup ?? '22:00:00'), 0, 5);
+            $interval = max(1, (int) ($studio?->interval_booking ?? 60));
+
+            $start = Carbon::createFromFormat('H:i', $opening);
+            $end = Carbon::createFromFormat('H:i', $closing);
+            $validSlots = [];
+
+            while ($start->copy()->addMinutes($interval)->lte($end)) {
+                $validSlots[] = $start->format('H:i');
+                $start->addMinutes($interval);
+            }
+
+            if (!in_array($validated['jam'], $validSlots, true)) {
+                throw ValidationException::withMessages([
+                    'jam' => 'Jam yang dipilih tidak sesuai jadwal operasional studio.',
+                ]);
+            }
+
+            $dayOff = BarberDayOff::where('barber_id', $barber->id)
                 ->whereDate('tanggal', $validated['tanggal'])
                 ->exists();
 
-            if ($hariLibur) {
+            if ($dayOff) {
                 throw ValidationException::withMessages([
                     'barber_id' => 'Barber sedang libur pada tanggal tersebut.',
                 ]);
             }
 
-            // Memeriksa apakah slot sudah dipesan.
-            $slotTerisi = Booking::where(
-                'barber_id',
-                $barber->id
-            )
+            $slotTaken = Booking::where('barber_id', $barber->id)
                 ->whereDate('tanggal', $validated['tanggal'])
-                ->where('jam', $validated['jam'])
+                ->whereTime('jam', $validated['jam'])
                 ->where('status', '!=', 'dibatalkan')
                 ->exists();
 
-            if ($slotTerisi) {
+            if ($slotTaken) {
                 throw ValidationException::withMessages([
                     'jam' => 'Slot booking sudah dipesan. Silakan pilih jam lain.',
                 ]);
             }
 
-            // Mengambil booking pada tanggal yang sama.
-            $bookingHariIni = Booking::whereDate(
-                'tanggal',
-                $validated['tanggal']
-            );
+            // Nomor antrean global per studio dan tanggal, disusun menurut jam.
+            $dayQuery = Booking::whereDate('tanggal', $validated['tanggal']);
+            $maxQueue = (int) ((clone $dayQuery)->max('nomor_antrean') ?? 0);
+            $count = (clone $dayQuery)->count();
+            $temporaryBase = $maxQueue + $count + 100;
 
-            $nomorTerbesar = (int) (
-                (clone $bookingHariIni)->max('nomor_antrean') ?? 0
-            );
-
-            $jumlahBooking = (clone $bookingHariIni)->count();
-
-            // Membuat nomor sementara agar tidak bentrok
-            // dengan unique nomor antrean.
-            $offset = $nomorTerbesar + $jumlahBooking + 100;
-
-            // Memindahkan nomor antrean lama ke nomor sementara.
-            $bookingLama = (clone $bookingHariIni)
+            $existingBookings = (clone $dayQuery)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
-            foreach ($bookingLama as $item) {
-                $item->update([
-                    'nomor_antrean' => $offset + $item->nomor_antrean,
+            foreach ($existingBookings as $existing) {
+                $existing->update([
+                    'nomor_antrean' => $temporaryBase + $existing->nomor_antrean,
                 ]);
             }
 
-            // Membuat kode booking unik.
             do {
-                $kodeBooking = 'BK-' . strtoupper(Str::random(8));
-            } while (Booking::where('kode_booking', $kodeBooking)->exists());
+                $bookingCode = 'BK-' . strtoupper(Str::random(8));
+            } while (Booking::where('kode_booking', $bookingCode)->exists());
 
-            // Menyimpan booking dengan nomor sementara.
-            $bookingBaru = Booking::create([
-                'kode_booking' => $kodeBooking,
+            $newBooking = Booking::create([
+                'kode_booking' => $bookingCode,
                 'nama_customer' => $validated['nama_customer'],
                 'no_hp' => $validated['no_hp'],
                 'barber_id' => $barber->id,
                 'tanggal' => $validated['tanggal'],
                 'jam' => $validated['jam'],
-                'nomor_antrean' => $offset + $nomorTerbesar + 1,
+                'nomor_antrean' => $temporaryBase + $maxQueue + 1,
                 'status' => 'menunggu',
                 'catatan' => $validated['catatan'] ?? null,
             ]);
 
-            // Mengambil seluruh booking pada tanggal tersebut.
-            // Booking aktif diurutkan berdasarkan jam.
-            // Booking dibatalkan ditempatkan setelah booking aktif.
-            $semuaBooking = Booking::whereDate(
-                'tanggal',
-                $validated['tanggal']
-            )
+            $ordered = Booking::whereDate('tanggal', $validated['tanggal'])
                 ->orderByRaw("CASE WHEN status = 'dibatalkan' THEN 1 ELSE 0 END")
                 ->orderBy('jam')
                 ->orderBy('id')
                 ->get();
 
-            // Menyusun ulang nomor antrean.
-            foreach ($semuaBooking as $index => $item) {
-                $item->update([
-                    'nomor_antrean' => $index + 1,
-                ]);
+            foreach ($ordered as $index => $item) {
+                $item->update(['nomor_antrean' => $index + 1]);
             }
 
-            return $bookingBaru->fresh();
+            return $newBooking->fresh();
         });
 
-        // Mengirim notifikasi kepada seluruh akun Owner.
-        $owners = User::where('role', 'owner')->get();
+        // Notifikasi ke akun owner, tanpa mengganggu booking yang sudah tersimpan.
+        try {
+            $owners = User::where('role', 'owner')->get();
 
-        foreach ($owners as $owner) {
-            $owner->notify(
-                new BookingActivityNotification(
+            foreach ($owners as $owner) {
+                $owner->notify(new BookingActivityNotification(
                     'Booking Baru',
                     "Pelanggan {$booking->nama_customer} membuat booking dengan kode {$booking->kode_booking}.",
                     'booking_baru',
                     $booking->id
-                )
-            );
+                ));
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
         }
 
-        // Mengarahkan pelanggan kembali ke halaman booking.
+        // Simpan ID di session untuk halaman konfirmasi setelah redirect.
+        session()->put('booking_confirmation_id', $booking->id);
+
         return redirect()
-            ->route('booking.create')
-            ->with('booking_success', [
-                'kode_booking' => $booking->kode_booking,
-                'nomor_antrean' => $booking->nomor_antrean,
-                'tanggal' => $booking->tanggal->format('d-m-Y'),
-                'jam' => substr($booking->jam, 0, 5),
-            ])
+            ->route('booking.confirmation')
             ->with('success', 'Booking berhasil dibuat.');
+    }
+
+    /**
+     * Menampilkan bukti booking yang baru dibuat pada sesi pelanggan.
+     */
+    public function confirmation()
+    {
+        $bookingId = session('booking_confirmation_id');
+
+        if (!$bookingId) {
+            return redirect()
+                ->route('booking.create')
+                ->with('info', 'Silakan buat booking terlebih dahulu.');
+        }
+
+        $booking = Booking::with('barber.user')->find($bookingId);
+
+        if (!$booking) {
+            session()->forget('booking_confirmation_id');
+
+            return redirect()
+                ->route('booking.create')
+                ->with('info', 'Data booking tidak ditemukan.');
+        }
+
+        return view('booking.confirmation', compact('booking'));
+    }
+
+    /**
+     * Menampilkan halaman tracking. Hasil pencarian disimpan di session.
+     */
+    public function tracking()
+    {
+        $booking = null;
+        $bookingId = session('booking_tracking_id');
+
+        if ($bookingId) {
+            $booking = Booking::with('barber.user')->find($bookingId);
+        }
+
+        return view('booking.track', compact('booking'));
+    }
+
+    /**
+     * Mencari booking menggunakan kode dan nomor WhatsApp.
+     */
+    public function track(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_booking' => ['required', 'string', 'max:30'],
+            'no_hp' => ['required', 'string', 'max:20'],
+        ]);
+
+        $booking = Booking::with('barber.user')
+            ->where('kode_booking', strtoupper(trim($validated['kode_booking'])))
+            ->where('no_hp', trim($validated['no_hp']))
+            ->first();
+
+        if (!$booking) {
+            return redirect()
+                ->route('booking.track')
+                ->withErrors([
+                    'tracking' => 'Kode booking atau nomor WhatsApp tidak cocok.',
+                ])
+                ->withInput($request->only('kode_booking'));
+        }
+
+        session()->put('booking_tracking_id', $booking->id);
+
+        return redirect()->route('booking.track');
     }
 }

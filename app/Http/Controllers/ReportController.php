@@ -36,8 +36,8 @@ class ReportController extends Controller
 
         return $pdf->download(
             'Laporan-Demensi-Studio-' .
-            $data['tanggalMulai']->format('Y-m-d') . '-' .
-            $data['tanggalSelesai']->format('Y-m-d') . '.pdf'
+                $data['tanggalMulai']->format('Y-m-d') . '-' .
+                $data['tanggalSelesai']->format('Y-m-d') . '.pdf'
         );
     }
 
@@ -55,11 +55,9 @@ class ReportController extends Controller
         if ($periode === 'hari_ini') {
             $tanggalMulai = Carbon::today();
             $tanggalSelesai = Carbon::today();
-
         } elseif ($periode === 'minggu_ini') {
             $tanggalMulai = Carbon::now()->startOfWeek();
             $tanggalSelesai = Carbon::now()->endOfWeek();
-
         } elseif ($periode === 'custom') {
             $request->validate([
                 'tanggal_mulai' => 'required|date',
@@ -68,7 +66,6 @@ class ReportController extends Controller
 
             $tanggalMulai = Carbon::parse($request->tanggal_mulai);
             $tanggalSelesai = Carbon::parse($request->tanggal_selesai);
-
         } else {
             $periode = 'bulan_ini';
             $tanggalMulai = Carbon::now()->startOfMonth();
@@ -120,13 +117,10 @@ class ReportController extends Controller
 
         if ($periode === 'hari_ini') {
             $jenisTren = 'hari';
-
         } elseif ($periode === 'minggu_ini') {
             $jenisTren = 'hari';
-
         } elseif ($periode === 'bulan_ini') {
             $jenisTren = 'minggu';
-
         } else {
             $jenisTren = $jumlahHari <= 7 ? 'hari' : 'minggu';
         }
@@ -147,7 +141,6 @@ class ReportController extends Controller
                     'total' => $dataTren->get($tanggalKey)->total ?? 0,
                 ]);
             }
-
         } else {
 
             // Tren per minggu.

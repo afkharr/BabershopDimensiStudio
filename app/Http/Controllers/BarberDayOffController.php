@@ -15,6 +15,13 @@ class BarberDayOffController extends Controller
     public function index(Request $request)
     {
         $query = BarberDayOff::with('barber.user');
+        $loggedBarberId = null;
+
+        if (auth()->user()->role === 'barber') {
+            $loggedBarberId = Barber::where('user_id', auth()->id())->value('id');
+            abort_if(!$loggedBarberId, 403, 'Akun ini belum terhubung dengan profil barber.');
+            $query->where('barber_id', $loggedBarberId);
+        }
 
         // Pencarian berdasarkan nama barber.
         if ($request->filled('q')) {
@@ -26,7 +33,7 @@ class BarberDayOffController extends Controller
         }
 
         // Filter berdasarkan barber.
-        if ($request->filled('barber_id')) {
+        if (auth()->user()->role !== 'barber' && $request->filled('barber_id')) {
             $query->where('barber_id', $request->barber_id);
         }
 
@@ -37,12 +44,13 @@ class BarberDayOffController extends Controller
         // Mengambil daftar barber yang masih aktif.
         $barbers = Barber::with('user')
             ->where('status', 'aktif')
+            ->when($loggedBarberId, fn ($q) => $q->where('id', $loggedBarberId))
             ->get();
 
         return view('admin.barber-days-off.index', [
             'daysOff' => $daysOff,
             'barbers' => $barbers,
-            'totalDaysOff' => BarberDayOff::count(),
+            'totalDaysOff' => (clone $query)->count(),
         ]);
     }
 
@@ -141,12 +149,30 @@ class BarberDayOffController extends Controller
     /**
      * Menghapus data hari libur barber.
      */
-    public function destroy(BarberDayOff $barberDayOff)
-    {
-        $barberDayOff->delete();
-
+    /**
+ * Menghapus data hari libur barber.
+ */
+public function destroy(BarberDayOff $barberDayOff)
+{
+    // Pastikan data yang akan dihapus memang tersedia.
+    if (!$barberDayOff->exists) {
         return redirect()
             ->route('admin.barber-days-off.index')
-            ->with('success', 'Data hari libur barber berhasil dihapus.');
+            ->with('error', 'Data hari libur tidak ditemukan.');
     }
+
+    // Hapus data dari database.
+    $deleted = $barberDayOff->delete();
+
+    // Pastikan proses penghapusan berhasil.
+    if (!$deleted) {
+        return redirect()
+            ->route('admin.barber-days-off.index')
+            ->with('error', 'Data hari libur gagal dihapus.');
+    }
+
+    return redirect()
+        ->route('admin.barber-days-off.index')
+        ->with('success', 'Data hari libur barber berhasil dihapus.');
+}
 }
