@@ -88,6 +88,16 @@ class BookingController extends Controller
     }
 
     /**
+     * Menampilkan halaman edit booking pelanggan.
+     */
+    public function edit(Booking $booking)
+    {
+        $booking->load('barber.user');
+
+        return view('admin.bookings.edit', compact('booking'));
+    }
+
+    /**
      * Memperbarui status booking pelanggan.
      */
     public function update(Request $request, Booking $booking)
@@ -107,16 +117,15 @@ class BookingController extends Controller
             'status' => $statusBaru,
         ]);
 
-        // Membuat notifikasi jika status benar-benar berubah.
+        // Mengirim notifikasi jika status benar-benar berubah.
         if ($statusLama !== $statusBaru) {
             $this->kirimNotifikasiStatus($booking, $statusBaru);
         }
 
         return redirect()
-            ->route('admin.bookings.index')
+            ->route('admin.bookings.show', $booking->id)
             ->with('success', 'Status booking berhasil diperbarui.');
     }
-
 
     /**
      * Memperbarui status antrean dari halaman Antrean.
@@ -165,7 +174,6 @@ class BookingController extends Controller
         );
     }
 
-
     /**
      * Mengirim notifikasi perubahan status booking kepada Owner.
      */
@@ -177,7 +185,8 @@ class BookingController extends Controller
             $type = 'booking_dibatalkan';
         } else {
             $title = 'Perubahan Status Booking';
-            $message = "Status booking {$booking->kode_booking} atas nama {$booking->nama_customer} berubah menjadi " . str_replace('_', ' ', $status) . ".";
+            $message = "Status booking {$booking->kode_booking} atas nama {$booking->nama_customer} berubah menjadi "
+                . str_replace('_', ' ', $status) . ".";
             $type = 'status_booking';
         }
 

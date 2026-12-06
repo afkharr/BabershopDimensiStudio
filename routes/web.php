@@ -110,9 +110,8 @@ Route::middleware(['auth', 'role:owner'])
         Route::resource('barber-days-off', BarberDayOffController::class)
             ->parameters(['barber-days-off' => 'barberDayOff'])
             ->only(['store', 'update', 'destroy']);
-        // Booking operasional dipindahkan ke grup akses Owner dan Barber.
-        // Antrean operasional dipindahkan ke grup akses Owner dan Barber.
-// Data pelanggan
+
+        // Data pelanggan
         Route::get('/customers', [CustomerController::class, 'index'])
             ->name('customers.index');
 
@@ -145,8 +144,6 @@ Route::middleware(['auth', 'role:owner'])
     });
 
 
-
-
 /*
 |--------------------------------------------------------------------------
 | OPERASIONAL OWNER & BARBER
@@ -159,18 +156,23 @@ Route::middleware(['auth', 'role:owner,barber'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::resource('bookings', BookingController::class)
-            ->only(['index', 'show']);
 
+        // Booking operasional
+        Route::resource('bookings', BookingController::class)
+            ->only(['index', 'show', 'edit', 'update']);
+
+        // Antrean
         Route::get('/antrean', [AntreanController::class, 'index'])
             ->name('antrean.index');
 
         Route::patch('/antrean/{booking}/status', [BookingController::class, 'updateStatusAntrean'])
             ->name('antrean.update-status');
 
+        // Jadwal hari libur barber
         Route::get('/barber-days-off', [BarberDayOffController::class, 'index'])
             ->name('barber-days-off.index');
     });
+
 
 /*
 |--------------------------------------------------------------------------
