@@ -1,6 +1,6 @@
 @extends('Layouts.customer.app')
-@section('title', $studio->nama_studio ?? 'Demensi Studio')
-@section('meta', $studio->deskripsi ?? 'Demensi Studio, tempat untuk menemukan gaya dan pengalaman grooming yang lebih personal.')
+@section('title', $studio->nama_studio ?? 'Dimensi Studio')
+@section('meta', $studio->deskripsi ?? 'Dimensi Studio, tempat untuk menemukan gaya dan pengalaman grooming yang lebih personal.')
 @section('body-class', 'is-home')
 
 @push('styles')
@@ -869,6 +869,27 @@
             color: #d0d0c8
         }
 
+        .map-open-link {
+            position: absolute;
+            right: 16px;
+            bottom: 14px;
+            z-index: 2;
+            padding: 9px 13px;
+            border: 1px solid rgba(216, 255, 101, .45);
+            border-radius: 99px;
+            background: rgba(16, 16, 15, .88);
+            color: var(--lime);
+            font-size: 9px;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            text-decoration: none
+        }
+
+        .map-open-link:hover {
+            background: var(--lime);
+            color: var(--ink)
+        }
+
         .hours-card {
             margin-top: 22px;
             border: 1px solid var(--line-l);
@@ -1214,7 +1235,7 @@
         $open = substr((string) ($studio?->jam_buka ?? '10:00:00'), 0, 5);
         $close = substr((string) ($studio?->jam_tutup ?? '22:00:00'), 0, 5);
         $interval = (int) ($studio?->interval_booking ?? 60);
-        $studioName = $studio->nama_studio ?? 'Demensi Studio';
+        $studioName = $studio->nama_studio ?? 'Dimensi Studio';
         $wa = preg_replace('/\D+/', '', (string) ($studio?->no_whatsapp ?? ''));
         if ($wa && str_starts_with($wa, '0')) {
             $wa = '62' . substr($wa, 1);
@@ -1292,7 +1313,7 @@
                     <p>Come calm.<br>Leave sharper.</p>
                 </div>
                 <div class="intro-side" data-stagger>
-                    <p>{{ $studio->deskripsi ?? 'Demensi Studio menghadirkan ruang grooming yang mengutamakan kenyamanan, ketelitian, dan hasil yang sesuai dengan karakter setiap pelanggan.' }}
+                    <p>{{ $studio->deskripsi ?? 'Dimensi Studio menghadirkan ruang grooming yang mengutamakan kenyamanan, ketelitian, dan hasil yang sesuai dengan karakter setiap pelanggan.' }}
                     </p>
                     <dl class="facts">
                         <div>
@@ -1327,7 +1348,7 @@
             <div class="barber-grid">
                 @forelse($barbers as $barber)
                     @php
-                        $bName = $barber->user->name ?? 'Demensi Barber';
+                        $bName = $barber->user->name ?? 'Dimensi Barber';
                         $bPhoto = $barber->photo ? asset('storage/' . $barber->photo) : null;
                         $on = $barber->status === 'aktif';
                     @endphp
@@ -1414,13 +1435,25 @@
                 </div>
             </div>
             <div data-reveal>
-                @if(!empty($studio?->alamat))
-                    <a class="map-panel" href="https://www.google.com/maps/search/?api=1&query={{ urlencode($studio->alamat) }}"
-                        target="_blank" rel="noopener" aria-label="Buka lokasi studio di Google Maps"><i
-                            class="pin"></i><span>Pekanbaru · Open map ↗</span></a>
-                @else
-                    <div class="map-panel"><i class="pin"></i><span>Pekanbaru</span></div>
-                @endif
+                <div class="map-panel">
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.6273346313533!2d101.43485737472344!3d0.5606130994338945!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31d5ad1c13466c91%3A0x23e734df1ad85f0!2sDimensi.evo%20Hair%20Studio!5e0!3m2!1sen!2sid!4v1797256359550!5m2!1sen!2sid"
+                        title="Lokasi Dimensi.evo Hair Studio di Google Maps"
+                        width="600"
+                        height="450"
+                        style="border:0; width:100%; height:100%; position:absolute; inset:0;"
+                        allowfullscreen
+                        loading="lazy"
+                        referrerpolicy="strict-origin-when-cross-origin">
+                    </iframe>
+                    <a class="map-open-link"
+                       href="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.6273346313533!2d101.43485737472344!3d0.5606130994338945!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31d5ad1c13466c91%3A0x23e734df1ad85f0!2sDimensi.evo%20Hair%20Studio!5e0!3m2!1sen!2sid!4v1797256359550!5m2!1sen!2sid"
+                       target="_blank"
+                       rel="noopener"
+                       aria-label="Buka Dimensi.evo Hair Studio di Google Maps">
+                        <span>Open map ↗</span>
+                    </a>
+                </div>
                 <div class="hours-card">
                     <div class="hours-main">
                         <div><small>Opening hours · daily</small><strong>{{ $open }} — {{ $close }}</strong></div>
