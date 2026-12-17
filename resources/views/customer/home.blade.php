@@ -1227,6 +1227,398 @@
                 justify-content: space-between
             }
         }
+    
+
+        /* RESPONSIVE PATCH ONLY
+           Mempertahankan desain asli, 3D, animasi, hover, markup, dan logic Blade.
+           Aturan berikut hanya menyesuaikan layout pada tablet dan layar HP. */
+
+        @media (max-width: 640px) {
+            .wrap {
+                padding-left: 5vw;
+                padding-right: 5vw;
+            }
+
+            .hero-inner,
+            .intro-grid,
+            .exp-grid,
+            .visit-grid {
+                min-width: 0;
+            }
+
+            .hero {
+                min-height: auto;
+                min-height: 100svh;
+                gap: 28px;
+            }
+
+            .hero-inner {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .hero-inner > div:first-child,
+            .hero-lead,
+            .sec-head > div,
+            .sec-head p,
+            .intro-side,
+            .exp-text,
+            .visit-copy {
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .eyebrow,
+            .label {
+                font-size: 9px;
+                letter-spacing: .14em;
+                gap: 10px;
+            }
+
+            .label {
+                margin-bottom: 24px;
+            }
+
+            .label:before {
+                flex: 0 0 24px;
+                width: 24px;
+            }
+
+            .hero-title {
+                font-size: clamp(46px, 13.5vw, 70px);
+                line-height: .94;
+                overflow-wrap: anywhere;
+            }
+
+            .hero-lead {
+                line-height: 1.75;
+            }
+
+            .hero-cta {
+                width: 100%;
+            }
+
+            .hero-cta .btn,
+            .cta .btn {
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+
+            /* Stage 3D asli tetap dipakai; hanya ukurannya disesuaikan */
+            .stage {
+                width: 100%;
+                max-width: 420px;
+                min-height: 300px;
+                height: clamp(300px, 82vw, 360px);
+                margin: 0 auto;
+                overflow: visible;
+            }
+
+            .l-main {
+                left: 21%;
+                top: 12%;
+                width: 59%;
+            }
+
+            .l-back {
+                left: 12%;
+                top: 7%;
+                width: 65%;
+                height: 84%;
+            }
+
+            .l-ring {
+                inset: 7% 1% 7% 5%;
+            }
+
+            .l-c1 {
+                left: 0;
+                top: 8%;
+            }
+
+            .l-c2 {
+                right: 0;
+                bottom: 3%;
+            }
+
+            .chip {
+                max-width: 72vw;
+                white-space: normal;
+                font-size: 8px;
+                line-height: 1.4;
+                padding: 9px 11px;
+            }
+
+            .hero-foot {
+                gap: 12px;
+                font-size: 8px;
+                letter-spacing: .12em;
+            }
+
+            .scroll-cue {
+                gap: 8px;
+            }
+
+            .scroll-cue i {
+                width: 28px;
+            }
+
+            .marquee {
+                padding: 13px 0;
+            }
+
+            .marquee-track,
+            .marquee-track span {
+                gap: 24px;
+            }
+
+            .intro,
+            .barbers,
+            .exp,
+            .visit {
+                padding-top: 76px;
+                padding-bottom: 82px;
+            }
+
+            .intro-title {
+                font-size: clamp(30px, 8.8vw, 44px);
+                line-height: 1.08;
+                overflow-wrap: anywhere;
+            }
+
+            .intro-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 34px;
+                margin-top: 42px;
+            }
+
+            .intro-card {
+                width: min(100%, 300px);
+                max-width: 100%;
+                box-sizing: border-box;
+                aspect-ratio: 4 / 5;
+                padding: 24px;
+            }
+
+            .intro-card .big {
+                font-size: clamp(100px, 30vw, 160px);
+            }
+
+            .facts {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .facts div {
+                min-width: 0;
+                padding-right: 12px;
+            }
+
+            .facts div:last-child {
+                grid-column: 1 / -1;
+            }
+
+            .sec-head {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 18px;
+                margin-bottom: 34px;
+            }
+
+            .sec-title {
+                font-size: clamp(36px, 10.5vw, 54px);
+                line-height: .98;
+                overflow-wrap: anywhere;
+            }
+
+            /* Barber cards tampil utuh di HP, bukan terpotong di sisi layar */
+            .barber-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 30px;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+                perspective: 1200px;
+            }
+
+            .barber-card {
+                width: 100%;
+                min-width: 0;
+                flex: initial;
+                scroll-snap-align: unset;
+            }
+
+            .b-photo {
+                width: 100%;
+                aspect-ratio: 4 / 4.6;
+            }
+
+            .b-info,
+            .b-info h3,
+            .b-desc {
+                min-width: 0;
+                max-width: 100%;
+                overflow-wrap: anywhere;
+            }
+
+            .b-role,
+            .avail {
+                letter-spacing: .1em;
+                font-size: 8px;
+            }
+
+            .avail {
+                max-width: 100%;
+                box-sizing: border-box;
+                white-space: normal;
+                line-height: 1.4;
+            }
+
+            .step {
+                grid-template-columns: 42px minmax(0, 1fr);
+                gap: 16px;
+                padding: 22px;
+            }
+
+            .step h3 {
+                font-size: clamp(21px, 6vw, 26px);
+            }
+
+            .step p {
+                overflow-wrap: anywhere;
+            }
+
+            .exp-bg {
+                right: -12vw;
+                font-size: 55vw;
+            }
+
+            .visit-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 34px;
+            }
+
+            .addr {
+                font-size: 14px;
+                overflow-wrap: anywhere;
+            }
+
+            .visit-actions {
+                width: 100%;
+            }
+
+            .visit-actions .btn {
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+
+            .map-panel {
+                min-height: 260px;
+            }
+
+            .map-open-link {
+                right: 10px;
+                bottom: 10px;
+                padding: 8px 10px;
+                font-size: 8px;
+            }
+
+            .hours-card {
+                padding: 18px;
+                gap: 18px;
+            }
+
+            .hours-row {
+                gap: 14px;
+                flex-wrap: wrap;
+            }
+
+            .hours-row > div {
+                min-width: 0;
+            }
+
+            .hours-row strong {
+                font-size: 12px;
+                overflow-wrap: anywhere;
+            }
+
+            .cta {
+                padding: 0 3vw 3vw;
+            }
+
+            .cta-box {
+                padding: 58px 6vw;
+            }
+
+            .cta-title {
+                font-size: clamp(40px, 11.5vw, 64px);
+                line-height: .96;
+                overflow-wrap: anywhere;
+            }
+
+            .cta-sub {
+                font-size: 13px;
+                margin-bottom: 30px;
+            }
+
+            .cta-link {
+                max-width: 100%;
+                font-size: 9px;
+                letter-spacing: .1em;
+                text-align: center;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .hero {
+                padding-top: 96px;
+            }
+
+            .hero-title {
+                font-size: clamp(42px, 12.5vw, 50px);
+            }
+
+            .stage {
+                min-height: 270px;
+                height: 290px;
+            }
+
+            .chip {
+                max-width: 68vw;
+                font-size: 7px;
+                padding: 8px 9px;
+            }
+
+            .sec-title {
+                font-size: 35px;
+            }
+
+            .step {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                padding: 20px;
+            }
+
+            .hours-main strong {
+                font-size: 28px;
+            }
+
+            .hours-row {
+                flex-direction: column;
+            }
+
+            .hours-row > div:last-child {
+                text-align: left !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            /* Tidak mematikan animasi asli; preferensi aksesibilitas tetap dihormati
+               oleh browser untuk animasi sistem, sementara efek halaman dipertahankan. */
+        }
+
     </style>
 @endpush
 

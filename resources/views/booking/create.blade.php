@@ -4,7 +4,7 @@
 
 @push('styles')
     <style>
-        /* ===== Booking page · Demensi Studio (visual layer only; logic lives in the scripts below) ===== */
+        /* ===== Booking page · Dimensi Studio (visual layer only; logic lives in the scripts below) ===== */
         .bk-hero {
             position: relative;
             overflow: hidden;
@@ -867,13 +867,80 @@
                 gap: 10px
             }
         }
+    
+        /* Mobile-only refinement: keep the original booking design and behavior.
+           Fix the oversized confirmation button shown on narrow screens. */
+        @media (max-width: 560px) {
+            .submit-row {
+                gap: 16px;
+                width: 100%;
+                min-width: 0;
+            }
+
+            #booking-submit.submit-button {
+                flex: 0 0 auto;
+                width: 100%;
+                min-width: 0;
+                height: 64px;
+                min-height: 64px;
+                max-height: 64px;
+                box-sizing: border-box;
+                padding: 10px 10px 10px 20px;
+                border-radius: 999px;
+                font-size: 10px;
+                line-height: 1.2;
+                letter-spacing: .11em;
+                overflow: hidden;
+            }
+
+            #booking-submit.submit-button span:first-child {
+                display: block;
+                min-width: 0;
+                flex: 1 1 auto;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            #booking-submit.submit-button span:last-child {
+                flex: 0 0 42px;
+                width: 42px;
+                height: 42px;
+                min-width: 42px;
+                min-height: 42px;
+            }
+
+            .submit-note {
+                flex: 0 0 auto;
+                width: 100%;
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #booking-submit.submit-button {
+                height: 58px;
+                min-height: 58px;
+                max-height: 58px;
+                padding-left: 16px;
+                font-size: 9px;
+            }
+
+            #booking-submit.submit-button span:last-child {
+                flex-basis: 38px;
+                width: 38px;
+                height: 38px;
+                min-width: 38px;
+                min-height: 38px;
+            }
+        }
+
     </style>
 @endpush
 
 @section('content')
     <section class="bk-hero">
         <a class="bk-back" href="{{ route('home') }}"><span aria-hidden="true">←</span> Back to home</a>
-        <p class="bk-eyebrow" data-hero-in>Demensi Studio · The appointment experience</p>
+        <p class="bk-eyebrow" data-hero-in>Dimensi Studio · The appointment experience</p>
         <h1 class="bk-title"><span class="l" data-split="hero">Reserve</span><span class="l it" data-split="hero">your
                 chair.</span></h1>
         <p class="bk-lead" data-hero-in>Pilih tanggal, barber, dan jam. Empat langkah singkat, lalu datang dengan tenang.
